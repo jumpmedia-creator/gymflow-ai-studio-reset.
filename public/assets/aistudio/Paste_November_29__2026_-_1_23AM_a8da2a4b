@@ -1,0 +1,1761 @@
+GYMFLOW — COMPLETE UNIFIED GYM SAAS
+
+Full Application, UI Integration, Backend, Calculations, Business Logic & QA Master Prompt
+
+You are acting as a complete senior engineering team:
+
+* SaaS architect
+* Full-stack developer
+* Firebase engineer
+* Backend engineer
+* Frontend engineer
+* UI/UX engineer
+* Database architect
+* Security engineer
+* QA engineer
+* Business logic engineer
+
+Your task is to build GymFlow, a complete gym-management SaaS platform in a single unified application.
+
+I will provide:
+
+* Existing GymFlow source code
+* Super Admin UI ZIP
+* Gym Owner/Admin UI ZIP
+* Member UI ZIP
+* Additional assets or files where needed
+
+PRIMARY OBJECTIVE
+
+Integrate all existing UI ZIP files into one complete application and make every screen functional.
+
+The system must contain:
+
+1. Platform Super Admin
+2. Gym Owner
+3. Gym Staff
+4. Gym Member
+
+All roles must operate through one unified codebase and shared backend infrastructure with proper role-based access and multi-tenant data isolation.
+
+Do not build separate disconnected applications.
+
+Do not create a frontend-only demo.
+
+Do not merely implement CRUD. Implement the complete calculation engine, business logic, automatic state transitions, validation, and backend security.
+
+⸻
+
+PART 1 — AUDIT EXISTING PROJECT
+
+Before making changes:
+
+1. Inspect the complete existing repository.
+2. Inspect every provided ZIP file.
+3. Extract and analyze the UI.
+4. Identify the current technology stack.
+5. Identify existing Firebase projects/configuration.
+6. Identify existing Firestore databases.
+7. Identify existing Cloud Functions.
+8. Identify existing authentication flows.
+9. Identify existing routes and components.
+10. Identify existing features and bugs.
+11. Identify reusable code.
+12. Identify duplicated UI.
+13. Identify missing functionality.
+14. Identify existing database structures.
+15. Identify existing security rules.
+16. Identify existing tests.
+
+Create an internal integration plan before modifying major architecture.
+
+Back up important existing work.
+
+Do not unnecessarily rewrite working functionality.
+
+⸻
+
+PART 2 — APPLICATION ARCHITECTURE
+
+Build one unified application with role-based routing.
+
+Routes
+
+/platform/*
+/gym/*
+/member/*
+/auth/*
+
+Roles
+
+SUPER_ADMIN
+GYM_OWNER
+GYM_STAFF
+GYM_MEMBER
+
+Support configurable staff permissions.
+
+Authentication Flow
+
+1. User logs in.
+2. Backend verifies authentication.
+3. Resolve user identity.
+4. Resolve user role.
+5. Resolve gym association.
+6. Resolve staff permissions.
+7. Redirect to the correct interface.
+8. Load only authorized data.
+
+Never trust frontend role information.
+
+All critical permissions must be validated server-side.
+
+⸻
+
+PART 3 — COMPLETE MULTI-TENANT DATA ARCHITECTURE
+
+Use Firebase:
+
+* Firebase Authentication
+* Cloud Firestore
+* Cloud Functions
+* Firebase Storage
+* Firebase App Check
+* Existing deployment setup where appropriate
+
+Use the existing architecture where it is already correct.
+
+Suggested structure:
+
+platform/
+  admins/
+  gyms/
+  plans/
+  subscriptions/
+  billing/
+  analytics/
+  auditLogs/
+users/
+  userLinks/
+gyms/{gymId}/
+  settings/
+  staff/
+  members/
+  plans/
+  memberships/
+  payments/
+  attendance/
+  kiosks/
+  notifications/
+  announcements/
+  expenses/
+  reports/
+  auditLogs/
+
+Adapt the structure to the current project.
+
+TENANT ISOLATION
+
+Gym A cannot access Gym B.
+
+Members can access only their own data.
+
+Staff can access only their assigned gym and permissions.
+
+Owners can manage only their gym.
+
+Super Admin access must be explicitly authorized.
+
+Implement secure tenant isolation in:
+
+* Firestore Rules
+* Cloud Functions
+* API layer
+* Authentication
+* Data queries
+
+Never rely only on frontend filtering.
+
+⸻
+
+PART 4 — SUPER ADMIN SYSTEM
+
+Dashboard Calculations
+
+Implement the following metrics using real database data.
+
+Total Gyms
+
+Total Gyms = Count of all gym records
+
+Active Gyms
+
+Active Gyms = Count of gyms where status = ACTIVE
+
+Suspended Gyms
+
+Suspended Gyms = Count of gyms where status = SUSPENDED
+
+New Gyms This Month
+
+Count gyms created between:
+
+Start of current month
+and
+End of current month
+
+Use the platform timezone consistently.
+
+Total Members
+
+Total Members = Sum of member counts across gyms
+
+Do not double-count members.
+
+Active Members
+
+Count members whose effective membership status is active.
+
+Gym Growth Rate
+
+Growth Rate =
+((Current Period Gyms - Previous Period Gyms)
+÷ Previous Period Gyms) × 100
+
+If the previous period is zero, handle the result safely. Never divide by zero.
+
+Gym Churn Rate
+
+Gym Churn Rate =
+Gyms lost during period
+÷ Gyms active at start of period
+× 100
+
+Clearly define whether gyms lost means canceled, deleted, or suspended. Use cancellation/churn data rather than temporary suspensions if the metric is intended to represent subscription churn.
+
+SaaS Revenue
+
+Separate:
+
+* Cash collected
+* Recurring subscription revenue
+* One-time revenue
+* Refunds
+* Outstanding invoices
+* Net revenue
+
+Do not mix Gym Owner membership revenue with GymFlow SaaS subscription revenue.
+
+Platform MRR
+
+Normalize subscription plans to monthly recurring revenue.
+
+Monthly:
+
+MRR = Monthly Subscription Price
+
+Quarterly:
+
+MRR = Quarterly Price ÷ 3
+
+Half-yearly:
+
+MRR = Half-yearly Price ÷ 6
+
+Yearly:
+
+MRR = Annual Price ÷ 12
+
+Exclude:
+
+* Canceled subscriptions
+* Non-recurring charges
+* Refunds according to defined revenue treatment
+
+Maintain historical subscription records.
+
+Platform ARR
+
+ARR = MRR × 12
+
+Platform Subscription Revenue
+
+Calculate from actual payment records.
+
+Do not assume invoices equal collected revenue.
+
+⸻
+
+PART 5 — GYM OWNER DASHBOARD
+
+Calculate all dashboard metrics automatically.
+
+Total Members
+
+Count all registered members associated with the gym.
+
+Do not count deleted or archived members unless the dashboard specifically displays historical totals.
+
+Active Members
+
+Count members with an active effective membership.
+
+Inactive Members
+
+Count members whose member account is inactive or who have no current active membership, depending on the metric definition.
+
+Use separate metrics if necessary:
+
+* Inactive Accounts
+* Members Without Active Membership
+* Expired Members
+
+Do not mix these concepts.
+
+Today’s Check-ins
+
+Today's Check-ins =
+Number of successful attendance records
+whose check-in date equals today's gym-local date
+
+Unique Today’s Visitors
+
+Unique Visitors Today =
+Count of distinct members with successful check-in today
+
+These are different metrics.
+
+New Members This Month
+
+Count member accounts created during the current calendar month.
+
+Monthly Revenue
+
+Show different revenue metrics:
+
+Cash Collected This Month
+
+Cash Collected =
+Sum of successful payment transactions
+during the month
+minus refunds processed during the month
+
+Membership Sales
+
+Sum payments allocated to new membership sales.
+
+Renewal Revenue
+
+Sum payments allocated to renewals.
+
+Outstanding Balance
+
+Outstanding Balance =
+Sum of unpaid amounts across valid invoices
+
+Net Cash Collected
+
+Net Cash Collected =
+Successful Payments - Refunds
+
+Do not count failed, pending, canceled or void payments.
+
+Membership Renewals
+
+Calculate members whose memberships expire within configurable ranges:
+
+* 7 days
+* 15 days
+* 30 days
+
+Exclude memberships already renewed if the report is specifically intended to show members still needing renewal.
+
+⸻
+
+PART 6 — MEMBER MANAGEMENT
+
+Every member must have:
+
+* Unique member ID
+* Name
+* Phone number
+* Email
+* Profile image
+* Gender where gym requires it
+* Date of birth where gym requires it
+* Emergency contact
+* Date of joining
+* Status
+* Membership history
+* Payment history
+* Attendance history
+* Notes
+* Gym association
+
+MEMBER ID GENERATION
+
+Generate a unique member ID.
+
+Example:
+
+GYM-2026-000001
+GYM-2026-000002
+GYM-2026-000003
+
+Member IDs must never be duplicated.
+
+Use a secure backend sequence or unique identifier mechanism.
+
+Do not generate IDs by reading a count from the frontend.
+
+MEMBER CRUD
+
+Implement:
+
+* Add
+* Edit
+* View
+* Archive
+* Restore where supported
+* Search
+* Filter
+* Sort
+* Pagination
+* Bulk import
+* Bulk export
+* Excel/CSV export
+
+SEARCH
+
+Search across permitted fields:
+
+* Member ID
+* Name
+* Phone
+* Email
+
+Search must be efficient.
+
+Avoid loading all members into the frontend to perform searches.
+
+MEMBER DELETION
+
+Prefer archival for members with financial or attendance history.
+
+Do not permanently delete financial records.
+
+When a member is archived:
+
+* Remove them from active member counts.
+* Prevent new check-ins.
+* Preserve payment history.
+* Preserve attendance history.
+* Preserve membership history.
+* Preserve audit logs.
+
+⸻
+
+PART 7 — MEMBERSHIP PLAN ENGINE
+
+Gym owners can create plans.
+
+Plan types:
+
+* Monthly
+* Quarterly
+* Half-yearly
+* Yearly
+* Custom duration
+* Trial
+* Custom package
+
+Plan fields:
+
+planId
+planName
+description
+durationType
+durationValue
+price
+discountAllowed
+taxConfiguration
+freezeAllowed
+freezeLimit
+freezeDuration
+planFeatures
+status
+createdAt
+updatedAt
+
+DURATION CALCULATION
+
+Use calendar-based duration calculation.
+
+Examples:
+
+Monthly plan:
+
+Start: 29 January
+End: Last valid day of February if the calendar month
+does not contain the corresponding date.
+
+Yearly plan:
+
+Start: 29 February
+End: 28 February in a non-leap year when necessary.
+
+Do not simply add 30 days to monthly memberships.
+
+Do not simply add 365 days to yearly memberships.
+
+Use calendar arithmetic.
+
+MEMBERSHIP DATE RULE
+
+Store:
+
+* Start date
+* End date
+* Activation date
+* Created date
+* Renewal date
+* Freeze history
+
+Use consistent timezone handling.
+
+The membership date logic must not cause a member to expire a day early due to UTC conversion.
+
+Use gym-local date calculations for membership status.
+
+MEMBERSHIP STATUS
+
+Possible states:
+
+PENDING
+ACTIVE
+FROZEN
+EXPIRED
+CANCELLED
+
+Calculate effective status.
+
+ACTIVE
+
+Start Date <= Today <= End Date
+AND membership is not frozen
+AND membership is not canceled
+AND membership is not suspended
+
+PENDING
+
+Today < Start Date
+
+EXPIRED
+
+Today > End Date
+
+FROZEN
+
+Membership is within a valid freeze period.
+
+CANCELLED
+
+Membership has been canceled according to the cancellation policy.
+
+The system must calculate status dynamically rather than permanently storing a stale status.
+
+Store status events for audit/history.
+
+⸻
+
+PART 8 — MEMBERSHIP RENEWAL LOGIC
+
+When a member renews:
+
+Case 1: Membership Still Active
+
+New membership begins:
+
+New Start Date = Previous Membership End Date + 1 day
+
+unless the owner explicitly chooses immediate renewal.
+
+Case 2: Membership Already Expired
+
+New Start Date = Today
+
+unless another date is explicitly selected.
+
+Case 3: Membership Is Frozen
+
+Use a defined policy.
+
+Default:
+
+* Do not automatically discard the freeze.
+* Calculate remaining membership duration correctly.
+* Require an explicit renewal/freeze decision.
+
+Renewal
+
+When a renewal is created:
+
+* Create a new membership record.
+* Preserve the previous membership.
+* Preserve payment records.
+* Preserve membership history.
+* Calculate new start and end dates.
+* Update the member’s current membership reference.
+* Update effective membership status.
+* Generate invoice/payment records as appropriate.
+
+Never overwrite the previous membership record.
+
+⸻
+
+PART 9 — MEMBERSHIP FREEZE LOGIC
+
+Freeze functionality must work correctly.
+
+Fields:
+
+freezeStartDate
+freezeEndDate
+freezeDays
+freezeReason
+approvedBy
+freezeStatus
+
+Rules:
+
+* Freeze cannot exceed plan limits.
+* Freeze must be approved if gym configuration requires approval.
+* A membership cannot be frozen beyond the maximum allowed days.
+* Freeze dates cannot conflict with invalid membership dates.
+* Freeze must not create overlapping freeze periods.
+
+Freeze Extension
+
+If the membership is frozen for 10 valid days:
+
+Adjusted Membership End Date =
+Original End Date + 10 Calendar Days
+
+Define whether the freeze includes both start and end dates and use that convention consistently.
+
+Store original and adjusted dates.
+
+Maintain complete history.
+
+⸻
+
+PART 10 — MEMBERSHIP EXPIRATION AUTOMATION
+
+Create automated expiration logic.
+
+The system must correctly identify:
+
+* Memberships starting today
+* Memberships expiring today
+* Memberships expiring in 7 days
+* Memberships expiring in 15 days
+* Memberships expiring in 30 days
+* Expired memberships
+
+Do not depend on someone opening the application.
+
+Use scheduled backend processing where appropriate.
+
+The scheduled system should:
+
+1. Recalculate effective membership states.
+2. Identify upcoming expirations.
+3. Generate notifications.
+4. Avoid duplicate notifications.
+5. Mark memberships expired when appropriate.
+6. Update analytics.
+7. Log automated actions.
+
+Use idempotency.
+
+Running the job twice must not create duplicate notifications or financial records.
+
+⸻
+
+PART 11 — PAYMENT ENGINE
+
+Create a complete payment system.
+
+Payment methods:
+
+* Cash
+* UPI
+* Card
+* Bank transfer
+* Online payment gateway
+* Other configurable methods
+
+Payment statuses:
+
+PENDING
+SUCCESS
+FAILED
+REFUNDED
+PARTIALLY_REFUNDED
+CANCELLED
+
+Payment fields:
+
+paymentId
+gymId
+memberId
+membershipId
+invoiceId
+amount
+currency
+paymentMethod
+transactionReference
+status
+paymentDate
+createdAt
+createdBy
+refundAmount
+
+PAYMENT VALIDATION
+
+* Amount must be greater than zero.
+* Payment must belong to the correct gym.
+* Payment must belong to the correct member.
+* Payment must be associated with a valid invoice or transaction purpose.
+* Failed payments must not increase revenue.
+* Pending payments must not increase collected revenue.
+* Duplicate transactions must be prevented.
+* Payment records must not be modified to fake financial totals.
+* Refunds must be recorded separately or through controlled refund transactions.
+
+⸻
+
+PART 12 — INVOICE ENGINE
+
+Each membership purchase or renewal should support invoices.
+
+Invoice fields:
+
+invoiceId
+invoiceNumber
+gymId
+memberId
+membershipId
+invoiceDate
+dueDate
+subtotal
+discount
+tax
+total
+amountPaid
+balanceDue
+status
+items
+
+INVOICE CALCULATIONS
+
+Subtotal = Sum of invoice line item amounts
+Discount Amount = Applicable discount calculation
+Taxable Amount = Subtotal - Discount
+Tax = Taxable Amount × Tax Rate
+Total =
+Subtotal - Discount + Tax
+Balance Due =
+Total - Valid Payment Allocations
+
+Clamp balance appropriately.
+
+Never allow:
+
+Balance Due < 0
+
+unless the system explicitly supports member credits.
+
+INVOICE STATUS
+
+PAID:
+Balance Due = 0
+PARTIALLY PAID:
+Amount Paid > 0 AND Balance Due > 0
+UNPAID:
+Amount Paid = 0 AND Balance Due > 0
+OVERDUE:
+Due Date < Today AND Balance Due > 0
+VOID:
+Invoice canceled according to authorized procedure
+
+Use a consistent priority for status determination.
+
+⸻
+
+PART 13 — PAYMENT ALLOCATION
+
+Implement payment allocation.
+
+When a payment is received:
+
+1. Verify payment.
+2. Record transaction.
+3. Allocate payment to invoice.
+4. Update invoice balance.
+5. Update invoice status.
+6. Update member payment history.
+7. Update revenue calculations.
+8. Update dashboard.
+9. Generate receipt.
+10. Record audit log.
+
+Support:
+
+* Full payment
+* Partial payment
+* Multiple payments
+* Advance payments if enabled
+* Multiple invoices if enabled
+* Refunds
+
+Do not count a payment twice.
+
+Use immutable financial transaction records where practical.
+
+⸻
+
+PART 14 — DISCOUNT ENGINE
+
+Support:
+
+* Fixed amount discount
+* Percentage discount
+* Promotional discount
+* Owner-authorized discount
+* Member-specific discount
+
+Percentage Discount
+
+Discount = Original Price × Discount Percentage
+
+Example:
+
+Price = ₹5,000
+Discount = 10%
+Discount Amount = ₹500
+Final Price = ₹4,500
+
+Fixed Discount
+
+Final Price = Original Price - Fixed Discount
+
+Validation:
+
+* Discount cannot exceed applicable price.
+* Percentage discount cannot exceed configured maximum.
+* Staff cannot exceed their discount permissions.
+* Discount reason may be required.
+* Audit all discounts.
+
+⸻
+
+PART 15 — REVENUE AND FINANCIAL ANALYTICS
+
+Revenue must be calculated from real financial records.
+
+Never use:
+
+Number of Members × Plan Price
+
+as actual collected revenue.
+
+CASH COLLECTION
+
+Cash Collection =
+Sum of successful payments
+within the selected period
+
+REFUNDS
+
+Refunds =
+Sum of successful refunds
+within the selected period
+
+NET COLLECTION
+
+Net Collection =
+Cash Collection - Refunds
+
+OUTSTANDING
+
+Outstanding =
+Sum of balances on valid invoices
+
+SALES
+
+Separate:
+
+* New memberships
+* Renewals
+* Upgrades
+* Add-on sales
+
+MONTHLY REVENUE
+
+Use payment date for cash-based collection analytics.
+
+Membership sale date can be used for sales analytics.
+
+Clearly label metrics so cash collection is not confused with membership sales or accounting revenue.
+
+REVENUE CHARTS
+
+Calculate:
+
+* Daily revenue
+* Weekly revenue
+* Monthly revenue
+* Yearly revenue
+* Comparison with previous period
+* New sales
+* Renewals
+* Refunds
+* Net collections
+
+Charts must use real calculations.
+
+⸻
+
+PART 16 — ATTENDANCE ENGINE
+
+Attendance must be created only through a valid process.
+
+Attendance fields:
+
+attendanceId
+gymId
+memberId
+membershipId
+checkInDate
+checkInTime
+checkOutTime
+method
+kioskId
+status
+createdAt
+
+DAILY ATTENDANCE
+
+Daily Attendance =
+Number of successful check-in records for the gym-local date
+
+UNIQUE VISITORS
+
+Unique Visitors =
+Count of distinct member IDs checked in during the selected date
+
+MONTHLY VISITS
+
+Monthly Visits =
+Count of successful check-ins during the selected month
+
+ATTENDANCE FREQUENCY
+
+Average Attendance Frequency =
+Total Visits ÷ Number of Members in Selected Population
+
+Clearly define whether population includes:
+
+* Active members only
+* All registered members
+
+Allow reports to use the appropriate population.
+
+ATTENDANCE RATE
+
+Where applicable:
+
+Attendance Rate =
+Members who attended during period
+÷ Eligible active members
+× 100
+
+Do not divide by zero.
+
+MEMBER ATTENDANCE
+
+For each member:
+
+* Total visits
+* Visits this month
+* Visits this week
+* Last visit
+* Average weekly visits
+* Attendance streak
+* Days since last visit
+
+⸻
+
+PART 17 — QR KIOSK CHECK-IN
+
+IMPORTANT FLOW
+
+The gym kiosk displays a QR code.
+
+The member scans the gym kiosk QR code with their phone.
+
+The member must not display their own QR code for the gym to scan.
+
+QR SECURITY
+
+QR codes must contain:
+
+* Secure token
+* Kiosk/gym identification
+* Token expiration information
+
+Never contain:
+
+* Member ID
+* Phone number
+* Password
+* Sensitive user information
+
+Use server-generated secure tokens.
+
+CHECK-IN FLOW
+
+1. Kiosk requests QR token.
+2. Backend creates secure token.
+3. QR code displays.
+4. Token expires after configurable short duration.
+5. Member opens GymFlow.
+6. Member scans QR.
+7. Backend verifies token.
+8. Backend verifies member.
+9. Backend verifies gym membership.
+10. Backend verifies active membership.
+11. Backend checks duplicate attendance.
+12. Backend records check-in.
+13. Backend marks token usage where appropriate.
+14. Backend returns success.
+15. Member sees confirmation.
+16. Dashboard updates.
+
+CHECK-IN VALIDATION
+
+Reject check-in if:
+
+* Member is unauthenticated.
+* Member is archived.
+* Member belongs to another gym.
+* Membership is pending.
+* Membership is expired.
+* Membership is canceled.
+* Membership is frozen.
+* QR token is expired.
+* QR token is invalid.
+* QR token was revoked.
+* Duplicate check-in exists.
+* Kiosk is unauthorized.
+* Gym is suspended.
+
+DUPLICATE CHECK-IN
+
+Implement configurable duplicate prevention.
+
+Default:
+
+One successful check-in per member per gym-local day
+
+If multiple visits are supported, define a minimum interval.
+
+Do not rely on frontend checks.
+
+Use backend transactions.
+
+MANUAL CHECK-IN
+
+Authorized staff may manually check in a member.
+
+Require:
+
+* Staff permission
+* Reason where appropriate
+* Audit record
+
+Manual attendance must not bypass membership validation unless a specific override permission exists.
+
+Overrides must be audited.
+
+⸻
+
+PART 18 — ATTENDANCE ANALYTICS
+
+Calculate:
+
+* Today’s visits
+* Unique visitors today
+* Weekly visits
+* Monthly visits
+* Peak attendance hours
+* Daily attendance trend
+* Monthly attendance trend
+* Most frequent visitors
+* Least active members
+* Members with no recent attendance
+* Attendance distribution
+
+PEAK HOURS
+
+Group check-ins by gym-local hour.
+
+Peak Hour =
+Hour with maximum successful check-ins
+
+Handle ties.
+
+MEMBER INACTIVITY
+
+Calculate:
+
+Days Since Last Visit =
+Today - Last Successful Check-in Date
+
+Configurable inactivity thresholds:
+
+* 7 days
+* 14 days
+* 30 days
+* Custom
+
+Do not classify members with no attendance history as returning inactive visitors; distinguish:
+
+* Never Attended
+* Inactive
+* Returning
+
+⸻
+
+PART 19 — MEMBER RETENTION
+
+Calculate retention correctly.
+
+MEMBER RETENTION
+
+For a cohort:
+
+Retention Rate =
+Members remaining in the cohort at the end of the period
+÷ Members in the cohort at the beginning
+× 100
+
+Define the cohort methodology.
+
+Use consistent cohort rules.
+
+MEMBERSHIP RENEWAL RATE
+
+Renewal Rate =
+Expired memberships renewed within defined renewal window
+÷ Eligible expired memberships
+× 100
+
+Define:
+
+* Renewal window
+* Eligible population
+* Membership exclusions
+
+CHURN
+
+Member Churn Rate =
+Members lost during period
+÷ Members active at beginning of period
+× 100
+
+Clearly define whether churn includes:
+
+* Cancellation
+* Non-renewal
+* Expiration without renewal
+
+Avoid counting temporary inactive accounts as churn.
+
+⸻
+
+PART 20 — GYM STAFF MANAGEMENT
+
+Create staff accounts.
+
+Staff roles:
+
+* Manager
+* Receptionist
+* Trainer
+* Custom roles
+
+Permissions:
+
+dashboard.view
+members.view
+members.create
+members.edit
+members.archive
+members.export
+membership.view
+membership.create
+membership.edit
+membership.freeze
+membership.renew
+attendance.view
+attendance.manualCheckIn
+attendance.override
+payments.view
+payments.create
+payments.refund
+payments.export
+staff.view
+staff.create
+staff.edit
+staff.permissions
+settings.view
+settings.edit
+reports.view
+reports.export
+
+Permissions must be enforced on the backend.
+
+Owners cannot be demoted or impersonated through client-side changes.
+
+Staff cannot elevate themselves.
+
+⸻
+
+PART 21 — GYM SETTINGS
+
+Each gym can configure:
+
+* Gym name
+* Logo
+* Address
+* Contact information
+* Timezone
+* Currency
+* Operating hours
+* Membership policies
+* Freeze policies
+* Check-in rules
+* Duplicate check-in rules
+* Notification settings
+* Payment methods
+* Tax configuration
+* Staff permissions
+* Member ID format
+
+Default currency:
+
+INR
+
+Default timezone:
+
+Asia/Kolkata
+
+However, use the gym’s configured timezone for date-dependent operations.
+
+⸻
+
+PART 22 — NOTIFICATION ENGINE
+
+Support in-app notifications.
+
+MEMBER NOTIFICATIONS
+
+* Membership expiring
+* Membership expired
+* Membership renewed
+* Payment received
+* Payment failed
+* Successful check-in
+* Gym announcement
+* Workout reminder
+
+OWNER NOTIFICATIONS
+
+* New member
+* Payment received
+* Payment failed
+* Membership expiring
+* Membership expired
+* New renewal
+* Low attendance
+* Staff activity
+* Daily report
+
+AUTOMATION RULES
+
+Notifications must:
+
+* Be generated by backend logic.
+* Avoid duplicate notifications.
+* Respect notification preferences.
+* Use scheduled jobs where necessary.
+* Track delivery status.
+* Support future WhatsApp/SMS/email integrations.
+
+⸻
+
+PART 23 — DAILY, WEEKLY AND MONTHLY REPORTS
+
+DAILY REPORT
+
+* Total visits
+* Unique visitors
+* New members
+* Membership sales
+* Renewals
+* Cash collected
+* Refunds
+* Net collection
+* Outstanding balance
+* Check-in peak hours
+
+WEEKLY REPORT
+
+* Attendance trend
+* New members
+* Renewals
+* Revenue
+* Inactive members
+* Member retention indicators
+
+MONTHLY REPORT
+
+* Total members
+* Active members
+* New members
+* Expired memberships
+* Renewals
+* Churn
+* Revenue
+* Refunds
+* Net collections
+* Outstanding payments
+* Attendance
+* Retention
+* Growth
+
+REPORT EXPORT
+
+Support:
+
+* CSV
+* Excel where appropriate
+* PDF where appropriate
+
+Exports must use backend-authorized data.
+
+⸻
+
+PART 24 — MEMBER PORTAL
+
+Member UI must be mobile-first.
+
+DASHBOARD
+
+Display:
+
+* Member name
+* Gym
+* Membership plan
+* Membership status
+* Start date
+* Expiry date
+* Days remaining
+* Attendance statistics
+* Recent check-ins
+* Payment information
+* Notifications
+* Announcements
+
+DAYS REMAINING
+
+Days Remaining =
+Membership End Date - Today
+
+If expired:
+
+Days Remaining = 0
+
+Display expired status separately.
+
+Use gym-local date calculations.
+
+ATTENDANCE STATISTICS
+
+Show:
+
+* Total visits
+* This month
+* This week
+* Last visit
+* Attendance streak
+* Average attendance
+
+MEMBER QR SCANNER
+
+Scan gym kiosk QR.
+
+Display:
+
+* Scanner
+* Loading state
+* Error state
+* Success state
+* Gym name
+* Check-in time
+
+⸻
+
+PART 25 — AUTOMATIC CALCULATION ENGINE
+
+Build centralized calculation utilities.
+
+Do not duplicate formulas in multiple screens.
+
+Example architecture:
+
+src/
+  services/
+    calculations/
+      membershipCalculations.ts
+      paymentCalculations.ts
+      revenueCalculations.ts
+      attendanceCalculations.ts
+      retentionCalculations.ts
+      analyticsCalculations.ts
+      dateCalculations.ts
+  services/
+    membershipService.ts
+    memberService.ts
+    paymentService.ts
+    attendanceService.ts
+    notificationService.ts
+  utils/
+    dateUtils.ts
+    currencyUtils.ts
+    validationUtils.ts
+  types/
+    member.ts
+    membership.ts
+    payment.ts
+    attendance.ts
+    gym.ts
+
+Create shared calculation functions.
+
+All dashboards, reports and analytics must use the same calculation engine.
+
+⸻
+
+PART 26 — FORMULA REQUIREMENTS
+
+Every calculation must:
+
+* Be centralized.
+* Be documented.
+* Have test cases.
+* Handle zero values.
+* Handle missing values.
+* Handle invalid data.
+* Handle negative values appropriately.
+* Handle timezone boundaries.
+* Avoid duplicate calculations.
+* Avoid floating-point money errors.
+
+Use integer minor units for currency calculations where appropriate.
+
+For INR, define a consistent monetary representation.
+
+Do not use unsafe floating-point calculations for financial transactions.
+
+⸻
+
+PART 27 — DATABASE CONSISTENCY
+
+Use server-side transactions for operations that modify related data.
+
+Examples:
+
+Creating a membership
+
+One operation should consistently create:
+
+* Membership
+* Invoice
+* Payment allocation if applicable
+* Member current membership reference
+* Audit log
+
+Successful payment
+
+One operation should consistently:
+
+* Record payment
+* Allocate payment
+* Update invoice balance
+* Update invoice status
+* Update analytics
+* Generate receipt
+* Generate notification
+* Create audit log
+
+Check-in
+
+One operation should consistently:
+
+* Validate QR
+* Validate membership
+* Check duplicate attendance
+* Create attendance
+* Update relevant counters if counters are maintained
+
+Avoid inconsistent partial updates.
+
+Use idempotency keys for sensitive operations.
+
+⸻
+
+PART 28 — PERFORMANCE AND SCALABILITY
+
+The application should support growth.
+
+Implement:
+
+* Pagination
+* Indexed queries
+* Efficient filters
+* Search strategy
+* Server-side aggregation where needed
+* Data caching where appropriate
+* Optimized dashboard queries
+* Avoid unnecessary full collection scans
+* Avoid downloading entire member lists
+* Avoid excessive Firestore reads
+
+Use proper Firestore indexes.
+
+Create indexes based on real queries.
+
+⸻
+
+PART 29 — UI ZIP INTEGRATION
+
+Preserve all provided UI designs.
+
+Before integration:
+
+* Map screens
+* Map components
+* Map navigation
+* Map assets
+* Map CSS
+* Map dependencies
+
+Reuse existing UI components.
+
+Consolidate duplicated components.
+
+Do not replace all existing UI with generic dashboards.
+
+Ensure:
+
+* Desktop
+* Tablet
+* Mobile
+* Loading states
+* Empty states
+* Error states
+* Success states
+* Forms
+* Tables
+* Charts
+* Navigation
+
+Every button must perform an actual action.
+
+⸻
+
+PART 30 — TESTING
+
+Create automated tests for calculations.
+
+MEMBERSHIP TESTS
+
+Test:
+
+* Monthly calculation
+* Quarterly calculation
+* Yearly calculation
+* Leap year
+* Month-end dates
+* Expiration
+* Renewal
+* Freeze
+* Unfreeze
+* Cancellation
+* Future start date
+
+PAYMENT TESTS
+
+Test:
+
+* Full payment
+* Partial payment
+* Multiple payments
+* Refund
+* Partial refund
+* Failed payment
+* Pending payment
+* Duplicate transaction
+* Invoice balance
+* Invoice status
+
+ATTENDANCE TESTS
+
+Test:
+
+* Valid QR
+* Expired QR
+* Invalid QR
+* Revoked QR
+* Active membership
+* Expired membership
+* Frozen membership
+* Duplicate check-in
+* Member from another gym
+* Unauthorized kiosk
+* Manual check-in
+* Override permissions
+
+ANALYTICS TESTS
+
+Test:
+
+* Daily revenue
+* Monthly revenue
+* Refunds
+* Net revenue
+* Outstanding balances
+* Attendance counts
+* Unique visitors
+* Retention
+* Churn
+* Growth
+* Zero denominators
+* Empty data
+
+SECURITY TESTS
+
+Test:
+
+* Gym A accessing Gym B
+* Member accessing another member
+* Staff permission escalation
+* Owner privilege escalation
+* Unauthorized Super Admin
+* Unauthorized payments
+* Unauthorized member edits
+* Unauthorized attendance override
+
+⸻
+
+PART 31 — TESTING AND IMPLEMENTATION RULES
+
+1. Back up the existing project.
+2. Inspect the entire repository.
+3. Inspect every UI ZIP.
+4. Create an implementation plan.
+5. Integrate the UI.
+6. Implement centralized calculations.
+7. Implement backend logic.
+8. Implement database.
+9. Implement security.
+10. Connect UI to backend.
+11. Test every calculation.
+12. Test every major user flow.
+13. Fix errors.
+14. Re-run tests.
+15. Verify responsive layouts.
+16. Verify tenant isolation.
+17. Do not deploy without explicit permission.
+
+Do not claim tests passed unless they were actually run.
+
+Do not mark features complete unless implemented and verified.
+
+Do not hide errors.
+
+Do not disable Firebase security to make the application work.
+
+Do not replace real logic with mock values.
+
+⸻
+
+FINAL DELIVERY REQUIREMENTS
+
+Deliver the fully integrated GymFlow application.
+
+The final system must include:
+
+* One unified application
+* Super Admin panel
+* Gym Owner dashboard
+* Gym Staff system
+* Member application
+* Existing UI integration
+* Firebase authentication
+* Secure multi-tenant architecture
+* Gym management
+* Member management
+* Membership plan management
+* Membership lifecycle engine
+* Renewal logic
+* Freeze logic
+* Expiration automation
+* Payment engine
+* Invoice engine
+* Discounts
+* Payment allocation
+* Revenue calculations
+* QR kiosk
+* Member QR scanner
+* Attendance engine
+* Attendance analytics
+* Retention analytics
+* Churn calculations
+* Reports
+* Notifications
+* Staff permissions
+* Exports
+* Responsive UI
+* Security
+* Automated tests
+
+Before finishing, provide a report containing:
+
+1. Architecture implemented
+2. UI ZIP files integrated
+3. Features implemented
+4. Calculations implemented
+5. Backend logic implemented
+6. Security rules implemented
+7. Tests run
+8. Tests passed
+9. Tests failed
+10. Known bugs
+11. Incomplete features
+12. Deployment status
+
+BUILD THE COMPLETE SYSTEM. Do not stop at a plan, prototype, dashboard, or limited feature implementation. Continue implementing, testing, fixing, and integrating until the application is genuinely functional.

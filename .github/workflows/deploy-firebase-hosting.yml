@@ -1,0 +1,100 @@
+name: Deploy Firebase Hosting Rewrite (Manual Only)
+
+# Targets existing production project `gymflow-saas-prod` and its default Hosting site
+# (`gymflow-saas-prod.web.app` and `gymflow-saas-prod.firebaseapp.com`), rewriting all traffic
+# to Cloud Run service `gymflow-api` in region `asia-south1`.
+#
+# Security & Safety:
+# - Manual `workflow_dispatch` trigger ONLY — never runs automatically on push.
+# - Uses Google Cloud Workload Identity Federation (OIDC) — ZERO service account JSON keys.
+# - Deploys `--only hosting` — never touches Firestore data, Firestore rules, or indexes.
+# - Fails closed unless Workload Identity Federation repository variables are set in GitHub
+#   (Settings -> Secrets and variables -> Actions -> Variables):
+#     - GCP_WORKLOAD_IDENTITY_PROVIDER  (required)
+#     - GCP_DEPLOY_SERVICE_ACCOUNT      (required)
+#   Optional overrides (default to confirmed values below):
+#     - CLOUD_RUN_SERVICE_ID            (default: gymflow-api)
+#     - CLOUD_RUN_REGION                (default: asia-south1)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  FIREBASE_PROJECT_ID: gymflow-saas-prod
+  DEFAULT_CLOUD_RUN_SERVICE_ID: gymflow-api
+  DEFAULT_CLOUD_RUN_REGION: asia-south1
+
+jobs:
+  deploy-hosting:
+    name: Deploy Firebase Hosting Rewrite (gymflow-api / asia-south1)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate target and WIF configuration (fail closed)
+        env:
+          SERVICE_ID: ${{ vars.CLOUD_RUN_SERVICE_ID || env.DEFAULT_CLOUD_RUN_SERVICE_ID }}
+          REGION: ${{ vars.CLOUD_RUN_REGION || env.DEFAULT_CLOUD_RUN_REGION }}
+          WIF_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          DEPLOY_SA: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+        run: |
+          set -euo pipefail
+          if [[ ! "${SERVICE_ID}" =~ ^[a-z][a-z0-9-]{0,62}$ ]]; then
+            echo "::error::CLOUD_RUN_SERVICE_ID contains invalid characters."
+            exit 1
+          fi
+          if [[ ! "${REGION}" =~ ^[a-z]+-[a-z]+[0-9]+$ ]]; then
+            echo "::error::CLOUD_RUN_REGION must match a valid GCP region identifier (e.g. asia-south1)."
+            exit 1
+          fi
+          if [[ -z "${WIF_PROVIDER}" || -z "${DEPLOY_SA}" ]]; then
+            echo "::error::Set GCP_WORKLOAD_IDENTITY_PROVIDER and GCP_DEPLOY_SERVICE_ACCOUNT for Workload Identity Federation."
+            exit 1
+          fi
+          if [[ -f hosting-public/index.html ]]; then
+            echo "::error::hosting-public/index.html must not exist; Hosting must proxy all routes to Cloud Run."
+            exit 1
+          fi
+
+      - name: Verify firebase.json Hosting rewrite target
+        env:
+          SERVICE_ID: ${{ vars.CLOUD_RUN_SERVICE_ID || env.DEFAULT_CLOUD_RUN_SERVICE_ID }}
+          REGION: ${{ vars.CLOUD_RUN_REGION || env.DEFAULT_CLOUD_RUN_REGION }}
+        run: |
+          set -euo pipefail
+          jq \
+            --arg sid "${SERVICE_ID}" \
+            --arg reg "${REGION}" \
+            '.hosting.rewrites = [{"source": "**", "run": {"serviceId": $sid, "region": $reg}}]' \
+            firebase.json > firebase.json.tmp
+          mv firebase.json.tmp firebase.json
+          if grep -q 'REPLACE_WITH_' firebase.json; then
+            echo "::error::Unresolved placeholder found in firebase.json."
+            exit 1
+          fi
+          echo "Verified Hosting rewrite target: ${SERVICE_ID} in ${REGION}"
+
+      - name: Authenticate to Google Cloud via Workload Identity Federation
+        uses: google-github-actions/auth@v2
+        with:
+          project_id: ${{ env.FIREBASE_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Deploy Firebase Hosting rewrite ONLY (never modifies Firestore)
+        run: |
+          set -euo pipefail
+          npx --yes firebase-tools@latest deploy \
+            --only hosting \
+            --project "${FIREBASE_PROJECT_ID}" \
+            --non-interactive

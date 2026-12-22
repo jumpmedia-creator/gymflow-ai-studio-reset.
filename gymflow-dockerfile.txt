@@ -1,0 +1,79 @@
+# GymFlow Production Cloud Run Dockerfile (Node.js 22, multi-stage, non-root, Bun lockfile)
+# Security & Reproducibility:
+# - Installs dependencies reproducibly from the existing `bun.lock` (`--frozen-lockfile --linker=hoisted`).
+# - Uses Debian slim (`oven/bun:1-slim`) matching `node:22-slim` (glibc) for native optional binaries.
+# - Keeps the final production image strictly on Node.js 22 (`node:22-slim`) with no Bun binary.
+# - Never bakes .env files, private keys, service-account JSON, or secrets into any stage.
+# - Uses Cloud Run attached service account (ADC) and Secret Manager environment bindings at runtime.
+# - Only public Firebase Web SDK configuration (VITE_FIREBASE_*) is accepted as build args for Vite bundling.
+
+# Stage 1: Full dependencies (including Vite build dependencies) from bun.lock
+FROM oven/bun:1-slim AS deps
+WORKDIR /app
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile --linker=hoisted
+
+# Stage 2: Production runtime dependencies only from bun.lock
+FROM oven/bun:1-slim AS prod-deps
+WORKDIR /app
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile --production --linker=hoisted
+
+# Stage 3: Build Vite + React frontend under Node.js 22
+FROM node:22-slim AS builder
+WORKDIR /app
+
+COPY --from=deps /app/node_modules ./node_modules
+COPY package.json index.html tsconfig.json vite.config.ts ./
+COPY public ./public
+COPY src ./src
+
+# Public Firebase Web App config (safe browser identifiers only; never secrets)
+ARG VITE_FIREBASE_API_KEY
+ARG VITE_FIREBASE_AUTH_DOMAIN=gymflow-saas-prod.firebaseapp.com
+ARG VITE_FIREBASE_PROJECT_ID=gymflow-saas-prod
+ARG VITE_FIREBASE_STORAGE_BUCKET=gymflow-saas-prod.firebasestorage.app
+ARG VITE_FIREBASE_MESSAGING_SENDER_ID
+ARG VITE_FIREBASE_APP_ID
+ARG VITE_FIREBASE_MEASUREMENT_ID=""
+ARG VITE_API_BASE_URL=""
+
+ENV VITE_FIREBASE_API_KEY=${VITE_FIREBASE_API_KEY} \
+    VITE_FIREBASE_AUTH_DOMAIN=${VITE_FIREBASE_AUTH_DOMAIN} \
+    VITE_FIREBASE_PROJECT_ID=${VITE_FIREBASE_PROJECT_ID} \
+    VITE_FIREBASE_STORAGE_BUCKET=${VITE_FIREBASE_STORAGE_BUCKET} \
+    VITE_FIREBASE_MESSAGING_SENDER_ID=${VITE_FIREBASE_MESSAGING_SENDER_ID} \
+    VITE_FIREBASE_APP_ID=${VITE_FIREBASE_APP_ID} \
+    VITE_FIREBASE_MEASUREMENT_ID=${VITE_FIREBASE_MEASUREMENT_ID} \
+    VITE_API_BASE_URL=${VITE_API_BASE_URL}
+
+RUN npm run build
+
+# Stage 4: Minimal non-root Node.js 22 production runner
+FROM node:22-slim AS runner
+WORKDIR /app
+
+ENV NODE_ENV=production \
+    PORT=8080
+
+COPY --from=prod-deps /app/node_modules ./node_modules
+COPY --from=builder /app/dist ./dist
+COPY package.json server.ts ./
+COPY server ./server
+COPY src/types ./src/types
+COPY src/utils ./src/utils
+COPY src/services ./src/services
+COPY src/data ./src/data
+
+# Drop root privileges
+RUN chown -R node:node /app
+USER node
+
+EXPOSE 8080
+
+# Read-only container liveness check (Cloud Run uses its own startup/liveness probes)
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD node -e "const port = process.env.PORT || 8080; require('node:http').get('http://127.0.0.1:' + port + '/api/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1));"
+
+# Execute TypeScript server entry point reliably via production `tsx` runtime on Node.js 22
+CMD ["node", "node_modules/tsx/dist/cli.mjs", "server.ts"]

@@ -1,0 +1,6 @@
+{
+  "name": "GymFlow Member App",
+  "description": "Mobile-first gym member companion app for kiosk QR check-in, attendance tracking, digital membership management, and profile settings.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,232 @@
+rules_version = '2';
+
+// GymFlow Cloud Firestore Security Rules — Backend-Mediated Hardened Production Model
+// Target database: (default) in project gymflow-saas-prod
+// IMPORTANT: Local repository rules file only. Do NOT deploy to production without explicit approval.
+//
+// Security Architecture:
+// 1. Backend-Mediated Writes: ALL client-SDK writes (create, update, delete) are strictly DENIED
+//    across all business, financial, subscription, role, ownership, membership, attendance,
+//    payment, invoice, WhatsApp, backup, and audit collections. All mutations run exclusively
+//    through the authenticated Express backend using Firebase Admin SDK with full validation,
+//    tenant isolation, idempotency, and audit logging.
+// 2. Super Admin Custom-Claim Enforcement: requires BOTH an active `users/{uid}` document with
+//    role == 'SUPER_ADMIN' AND server-minted Firebase Custom Auth claim `role == 'SUPER_ADMIN'`
+//    with `sign_in_provider == 'custom'`. Phone OTP tokens can NEVER satisfy `isSuperAdmin()`.
+// 3. Active Tenant Enforcement: `isGymOperational(gymId)` blocks SUSPENDED and CANCELLED gyms
+//    for Owners, Staff, and Members.
+// 4. Least-Privilege Scoped Reads: strict cross-gym isolation, exact 7-permission staff matrix,
+//    strict self-only member visibility, explicit `systemConfig` total denial, and default-deny
+//    catch-all for all unmatched/server-only collections.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function userDocPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function hasUserDoc() {
+      return isSignedIn() && exists(userDocPath());
+    }
+
+    function userData() {
+      return get(userDocPath()).data;
+    }
+
+    function isActiveUser() {
+      return hasUserDoc() && userData().active == true;
+    }
+
+    // Strengthened Super Admin check: requires BOTH the trusted server-managed users/{uid}
+    // record AND the server-minted Firebase Custom Auth token claim + custom provider.
+    // Phone OTP or non-custom tokens can NEVER satisfy isSuperAdmin().
+    function isSuperAdmin() {
+      return isActiveUser()
+        && userData().role == 'SUPER_ADMIN'
+        && request.auth.token.get('role', '') == 'SUPER_ADMIN'
+        && request.auth.token.firebase.sign_in_provider == 'custom';
+    }
+
+    // Operational tenant gate: blocks SUSPENDED, CANCELLED, and unknown tenants for all
+    // non-Super-Admin roles (Gym Owner, Gym Staff, Gym Member).
+    function isGymOperational(gymId) {
+      return exists(/databases/$(database)/documents/gyms/$(gymId))
+        && get(/databases/$(database)/documents/gyms/$(gymId)).data.status in ['ACTIVE', 'TRIAL'];
+    }
+
+    // Multi-gym ownership: an active GYM_OWNER can read ONLY operational gyms whose
+    // ownerUserId matches request.auth.uid, blocking any other gym or suspended/cancelled gym.
+    function isGymOwner(gymId) {
+      return isActiveUser()
+        && userData().role == 'GYM_OWNER'
+        && isGymOperational(gymId)
+        && get(/databases/$(database)/documents/gyms/$(gymId)).data.ownerUserId == request.auth.uid;
+    }
+
+    function hasGymFeature(gymId, featureKey) {
+      return isSuperAdmin()
+        || (
+          isGymOperational(gymId)
+          && get(/databases/$(database)/documents/gyms/$(gymId)).data.entitlements is map
+          && get(/databases/$(database)/documents/gyms/$(gymId)).data.entitlements[featureKey] == true
+        );
+    }
+
+    function staffDocPath(gymId) {
+      return /databases/$(database)/documents/gyms/$(gymId)/staff/$(userData().staffId);
+    }
+
+    function isActiveGymStaff(gymId) {
+      return isActiveUser()
+        && userData().role == 'GYM_STAFF'
+        && userData().gymId == gymId
+        && isGymOperational(gymId)
+        && userData().staffId is string
+        && exists(staffDocPath(gymId))
+        && get(staffDocPath(gymId)).data.gymId == gymId
+        && get(staffDocPath(gymId)).data.userId == request.auth.uid
+        && get(staffDocPath(gymId)).data.status == 'ACTIVE'
+        && get(staffDocPath(gymId)).data.isOwner != true;
+    }
+
+    function staffHasPermission(gymId, perm) {
+      return isActiveGymStaff(gymId)
+        && get(staffDocPath(gymId)).data.permissions is list
+        && perm in get(staffDocPath(gymId)).data.permissions;
+    }
+
+    function isGymMember(gymId) {
+      return isActiveUser()
+        && userData().role == 'GYM_MEMBER'
+        && userData().gymId == gymId
+        && isGymOperational(gymId)
+        && userData().memberId is string;
+    }
+
+    function isGymMemberSelf(gymId, memberId) {
+      return isGymMember(gymId) && userData().memberId == memberId;
+    }
+
+    // Server-only platform security, credentials, runtime sequences & kiosk registry.
+    // Strictly denied to ALL client SDK reads and writes (Admin SDK server-only).
+    match /systemConfig/{docId} {
+      allow read, write: if false;
+    }
+
+    // Centrally managed SaaS plans catalog (read-only for signed-in users; backend Admin SDK writes only)
+    match /saasPlans/{planId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if false;
+    }
+
+    // User identity records: users can read only their own profile; Super Admin can read all.
+    // ALL client writes denied (role, gymId, staffId, firebaseUid managed strictly by backend Admin SDK).
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isSuperAdmin());
+      allow create, update, delete: if false;
+    }
+
+    // Tenant gym root document.
+    // All creation, profile edits, billing, subscription, entitlement, and status transitions
+    // run exclusively through the authenticated Express backend (Admin SDK).
+    match /gyms/{gymId} {
+      allow read: if isSuperAdmin()
+        || isGymOwner(gymId)
+        || staffHasPermission(gymId, 'dashboard.view');
+      allow create, update, delete: if false;
+
+      // Staff directory & permissions: read-only for Owner/Super Admin/self; all writes backend-only.
+      match /staff/{staffId} {
+        allow read: if isSuperAdmin()
+          || isGymOwner(gymId)
+          || (isActiveGymStaff(gymId) && userData().staffId == staffId);
+        allow create, update, delete: if false;
+      }
+
+      // Members collection: read-scoped by role/permission/self; all writes & soft-archives backend-only.
+      // Staff can NEVER hard-delete member documents via client SDK.
+      match /members/{memberId} {
+        allow read: if isSuperAdmin()
+          || isGymOwner(gymId)
+          || staffHasPermission(gymId, 'members.view')
+          || isGymMemberSelf(gymId, memberId);
+        allow create, update, delete: if false;
+      }
+
+      // Gym membership plans: read-scoped for Owner/Staff with member permissions; all writes backend-only.
+      match /plans/{planId} {
+        allow read: if isSuperAdmin()
+          || isGymOwner(gymId)
+          || staffHasPermission(gymId, 'members.create')
+          || staffHasPermission(gymId, 'members.view');
+        allow create, update, delete: if false;
+      }
+
+      // Attendance / check-in records: read-scoped by role/permission/self; all writes backend-only.
+      match /attendance/{attendanceId} {
+        allow read: if isSuperAdmin()
+          || isGymOwner(gymId)
+          || staffHasPermission(gymId, 'attendance.manualCheckIn')
+          || (isGymMember(gymId) && resource.data.memberId == userData().memberId);
+        allow create, update, delete: if false;
+      }
+
+      // Financial Payments collection: read-scoped for Owner/Super Admin/self; ALL client writes strictly denied.
+      match /payments/{paymentId} {
+        allow read: if isSuperAdmin()
+          || isGymOwner(gymId)
+          || (isGymMember(gymId) && resource.data.memberId == userData().memberId);
+        allow create, update, delete: if false;
+      }
+
+      // Financial Invoices collection: read-scoped for Owner/Staff(payments.create)/self; ALL client writes strictly denied.
+      match /invoices/{invoiceId} {
+        allow read: if isSuperAdmin()
+          || isGymOwner(gymId)
+          || staffHasPermission(gymId, 'payments.create')
+          || (isGymMember(gymId) && resource.data.memberId == userData().memberId);
+        allow create, update, delete: if false;
+      }
+
+      // WhatsApp automation configuration: read-scoped; all writes backend-only.
+      match /whatsappConfig/{docId} {
+        allow read: if isSuperAdmin() || (isGymOwner(gymId) && hasGymFeature(gymId, 'whatsapp_automation'));
+        allow create, update, delete: if false;
+      }
+
+      // Prepaid WhatsApp credit wallet & ledger: read-scoped; ALL client writes strictly denied.
+      match /whatsappWallet/{docId} {
+        allow read: if isSuperAdmin() || isGymOwner(gymId);
+        allow create, update, delete: if false;
+      }
+
+      match /whatsappLogs/{logId} {
+        allow read: if isSuperAdmin() || (isGymOwner(gymId) && hasGymFeature(gymId, 'whatsapp_automation'));
+        allow create, update, delete: if false;
+      }
+
+      // Backup policy & snapshot metadata: read-scoped; ALL client writes strictly denied.
+      match /backups/{backupId} {
+        allow read: if isSuperAdmin() || (isGymOwner(gymId) && hasGymFeature(gymId, 'backup_management'));
+        allow create, update, delete: if false;
+      }
+
+      // Audit logs: immutable & backend-only writes (never creatable, editable, or deletable from client SDK).
+      match /auditLogs/{logId} {
+        allow read: if isSuperAdmin() || isGymOwner(gymId);
+        allow create, update, delete: if false;
+      }
+    }
+
+    // Default-deny ALL other unmatched & backend-only collections:
+    // saasSubscriptions, saasInvoices, saasPayments, supportTickets, platformAuditLogs, gyms/{gymId}/memberships
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

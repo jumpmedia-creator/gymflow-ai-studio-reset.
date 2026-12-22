@@ -1,0 +1,125 @@
+# Cloud Build configuration for GymFlow production backend (gymflow-saas-prod)
+# Target: Cloud Run service `gymflow-api` in region `asia-south1` (Node.js 22, port 8080).
+#
+# Security guarantees:
+# - Accepts ONLY public Firebase Web App config values via build args (never secrets or JSON keys).
+# - Does NOT deploy unless `_DEPLOY_CLOUD_RUN` is explicitly set to `"true"`.
+# - Attaches Secret Manager bindings (`SESSION_SECRET`, `KIOSK_TOKEN_SECRET`, `SUPER_ADMIN_SETUP_TOKEN`)
+#   and uses the attached Cloud Run service account (Application Default Credentials) at runtime.
+# - Uses `--update-env-vars` / `--update-secrets` to preserve any optional Console-configured vars (e.g. WhatsApp).
+# - Never modifies Firestore data, Firestore rules, or indexes.
+
+substitutions:
+  _REGION: asia-south1
+  _AR_REPO: gymflow
+  _SERVICE_NAME: gymflow-api
+  _TAG: latest
+  _DEPLOY_CLOUD_RUN: "false"
+  _RUNTIME_SA: ""
+  _APP_URL: https://gymflow-saas-prod.web.app
+  _VITE_FIREBASE_API_KEY: ""
+  _VITE_FIREBASE_AUTH_DOMAIN: gymflow-saas-prod.firebaseapp.com
+  _VITE_FIREBASE_PROJECT_ID: gymflow-saas-prod
+  _VITE_FIREBASE_STORAGE_BUCKET: gymflow-saas-prod.firebasestorage.app
+  _VITE_FIREBASE_MESSAGING_SENDER_ID: ""
+  _VITE_FIREBASE_APP_ID: ""
+  _VITE_FIREBASE_MEASUREMENT_ID: ""
+  _VITE_API_BASE_URL: ""
+  _CORS_ALLOWED_ORIGINS: ""
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+steps:
+  - id: validate-config
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        if [[ "${PROJECT_ID}" != "gymflow-saas-prod" ]]; then
+          echo "ERROR: Expected project gymflow-saas-prod, got ${PROJECT_ID}." >&2
+          exit 1
+        fi
+        if [[ "${_REGION}" != "asia-south1" ]]; then
+          echo "ERROR: Expected region asia-south1, got ${_REGION}." >&2
+          exit 1
+        fi
+        if [[ "${_SERVICE_NAME}" != "gymflow-api" ]]; then
+          echo "ERROR: Expected Cloud Run service gymflow-api, got ${_SERVICE_NAME}." >&2
+          exit 1
+        fi
+        if [[ -z "${_VITE_FIREBASE_API_KEY}" || -z "${_VITE_FIREBASE_MESSAGING_SENDER_ID}" || -z "${_VITE_FIREBASE_APP_ID}" ]]; then
+          echo "ERROR: Set public Firebase Web App substitutions (_VITE_FIREBASE_API_KEY, _VITE_FIREBASE_MESSAGING_SENDER_ID, _VITE_FIREBASE_APP_ID)." >&2
+          exit 1
+        fi
+        if [[ -n "${_VITE_API_BASE_URL}" && ! "${_VITE_API_BASE_URL}" =~ ^https:// ]]; then
+          echo "ERROR: _VITE_API_BASE_URL must start with https:// when set (leave empty for same-origin Hosting rewrite)." >&2
+          exit 1
+        fi
+        if [[ "${_CORS_ALLOWED_ORIGINS}" == *"*"* || "${_CORS_ALLOWED_ORIGINS}" == *"@"* ]]; then
+          echo "ERROR: _CORS_ALLOWED_ORIGINS must not contain wildcards (*) or '@'." >&2
+          exit 1
+        fi
+        if [[ "${_DEPLOY_CLOUD_RUN}" == "true" ]]; then
+          if [[ -z "${_RUNTIME_SA}" || ! "${_RUNTIME_SA}" =~ ^[^@]+@gymflow-saas-prod\.iam\.gserviceaccount\.com$ ]]; then
+            echo "ERROR: _RUNTIME_SA must be a dedicated service account in gymflow-saas-prod when _DEPLOY_CLOUD_RUN=true." >&2
+            exit 1
+          fi
+        fi
+
+  - id: build-image
+    name: gcr.io/cloud-builders/docker
+    waitFor: [validate-config]
+    args:
+      - build
+      - --file=gymflow-dockerfile.txt
+      - --build-arg=VITE_FIREBASE_API_KEY=${_VITE_FIREBASE_API_KEY}
+      - --build-arg=VITE_FIREBASE_AUTH_DOMAIN=${_VITE_FIREBASE_AUTH_DOMAIN}
+      - --build-arg=VITE_FIREBASE_PROJECT_ID=${_VITE_FIREBASE_PROJECT_ID}
+      - --build-arg=VITE_FIREBASE_STORAGE_BUCKET=${_VITE_FIREBASE_STORAGE_BUCKET}
+      - --build-arg=VITE_FIREBASE_MESSAGING_SENDER_ID=${_VITE_FIREBASE_MESSAGING_SENDER_ID}
+      - --build-arg=VITE_FIREBASE_APP_ID=${_VITE_FIREBASE_APP_ID}
+      - --build-arg=VITE_FIREBASE_MEASUREMENT_ID=${_VITE_FIREBASE_MEASUREMENT_ID}
+      - --build-arg=VITE_API_BASE_URL=${_VITE_API_BASE_URL}
+      - --tag=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}:${_TAG}
+      - .
+
+  - id: push-image
+    name: gcr.io/cloud-builders/docker
+    waitFor: [build-image]
+    args:
+      - push
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}:${_TAG}
+
+  # Optional deploy step: skipped unless `_DEPLOY_CLOUD_RUN` is explicitly set to `"true"`.
+  - id: deploy-cloud-run
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    waitFor: [push-image]
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        if [[ "${_DEPLOY_CLOUD_RUN}" != "true" ]]; then
+          echo "Skipping Cloud Run deploy (_DEPLOY_CLOUD_RUN=${_DEPLOY_CLOUD_RUN}). Image built and pushed."
+          exit 0
+        fi
+        gcloud run deploy "${_SERVICE_NAME}" \
+          --project="${PROJECT_ID}" \
+          --region="${_REGION}" \
+          --platform=managed \
+          --image="${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}:${_TAG}" \
+          --port=8080 \
+          --service-account="${_RUNTIME_SA}" \
+          --allow-unauthenticated \
+          --min-instances=0 \
+          --max-instances=10 \
+          --cpu=1 \
+          --memory=512Mi \
+          --concurrency=80 \
+          --timeout=60 \
+          --update-env-vars="^@^NODE_ENV=production@FIREBASE_PROJECT_ID=gymflow-saas-prod@FIREBASE_STORAGE_BUCKET=gymflow-saas-prod.firebasestorage.app@FIREBASE_SERVICE_ACCOUNT_EMAIL=${_RUNTIME_SA}@SUPER_ADMIN_PHONE=+918287395294@ENABLE_DEMO_AUTH=false@APP_URL=${_APP_URL}@CORS_ALLOWED_ORIGINS=${_CORS_ALLOWED_ORIGINS}" \
+          --update-secrets="SESSION_SECRET=SESSION_SECRET:latest,KIOSK_TOKEN_SECRET=KIOSK_TOKEN_SECRET:latest,SUPER_ADMIN_SETUP_TOKEN=SUPER_ADMIN_SETUP_TOKEN:latest"
+
+images:
+  - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}:${_TAG}

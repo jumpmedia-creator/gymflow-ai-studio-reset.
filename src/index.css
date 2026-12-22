@@ -1,0 +1,488 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "Manrope", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    background-color: #090a0b;
+    color: #f5f7f6;
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html.light {
+    background-color: #f4f6f8;
+    color: #0f172a;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+/* ==========================================================================
+   GymFlow Day / Light Mode (html.light)
+   Preserves Dark Mode untouched while giving every page, card, table, modal,
+   dropdown, chart, input, and badge crisp high-contrast Light Mode styling.
+   ========================================================================== */
+
+html.light body {
+  background-color: #f4f6f8;
+  color: #0f172a;
+}
+
+/* Primary page & canvas surfaces */
+html.light :is(
+  [class~="bg-[#090A0B]"],
+  [class~="bg-[#0C0E10]"],
+  [class~="bg-[#0C0F12]"],
+  [class~="bg-[#0D0F11]"],
+  [class~="bg-[#0D0F12]"]
+) {
+  background-color: #f4f6f8 !important;
+}
+
+/* Translucent sticky headers / mobile bars */
+html.light :is(
+  [class~="bg-[#090A0B]/90"],
+  [class~="bg-[#090A0B]/95"],
+  [class~="bg-[#090A0B]/98"],
+  [class~="bg-[#0B0D0F]/95"],
+  [class~="bg-[#0D0F11]/95"],
+  [class~="bg-[#0E1012]/95"],
+  [class~="bg-[#111417]/95"]
+) {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+}
+
+/* Elevated card, sidebar, modal & dropdown surfaces */
+html.light :is(
+  [class~="bg-[#111315]"],
+  [class~="bg-[#111417]"],
+  [class~="bg-[#121517]"],
+  [class~="bg-[#121518]"],
+  [class~="bg-[#121619]"],
+  [class~="bg-[#12161A]"],
+  [class~="bg-[#131618]"],
+  [class~="bg-[#13171B]"],
+  [class~="bg-[#14171A]"],
+  [class~="bg-[#14181C]"]
+) {
+  background-color: #ffffff !important;
+}
+
+/* Inset panels, subtle chips, secondary buttons & well backgrounds */
+html.light :is(
+  [class~="bg-[#0B0D0F]"],
+  [class~="bg-[#0D1013]"],
+  [class~="bg-[#0D1013]/60"],
+  [class~="bg-[#0E1012]"],
+  [class~="bg-[#0E1114]"],
+  [class~="bg-[#15181B]"],
+  [class~="bg-[#15181B]/85"],
+  [class~="bg-[#15191C]"],
+  [class~="bg-[#15191D]"],
+  [class~="bg-[#16191C]"],
+  [class~="bg-[#16191D]"],
+  [class~="bg-[#161A1E]"],
+  [class~="bg-[#161B1F]"],
+  [class~="bg-[#161B20]"],
+  [class~="bg-[#161C20]"],
+  [class~="bg-[#171B20]"],
+  [class~="bg-[#181C20]"],
+  [class~="bg-[#181C21]"],
+  [class~="bg-[#181D21]"],
+  [class~="bg-[#181D22]"],
+  [class~="bg-[#181D23]"],
+  [class~="bg-[#181E24]"],
+  [class~="bg-[#191D21]"],
+  [class~="bg-[#191E23]"],
+  [class~="bg-[#191F24]"],
+  [class~="bg-[#191F26]"],
+  [class~="bg-[#1A1F23]"],
+  [class~="bg-[#1A1F24]"],
+  [class~="bg-[#1A2026]"],
+  [class~="bg-[#1B1F23]"],
+  [class~="bg-[#1B1F24]"],
+  [class~="bg-[#1B2025]"],
+  [class~="bg-[#1B2026]"],
+  [class~="bg-[#1B2127]"],
+  [class~="bg-[#1C2124]"],
+  [class~="bg-[#1C2127]"],
+  [class~="bg-[#1C2228]"],
+  [class~="bg-[#1D2227]"],
+  [class~="bg-[#1D2228]"],
+  [class~="bg-[#1D2328]"],
+  [class~="bg-[#1D2329]"],
+  [class~="bg-[#1D242A]"],
+  [class~="bg-[#1E2226]"],
+  [class~="bg-[#1E2327]"],
+  [class~="bg-[#1E2328]"],
+  [class~="bg-[#1E2329]"],
+  [class~="bg-[#1E242A]"],
+  [class~="bg-[#1E252B]"],
+  [class~="bg-[#1E252C]"],
+  [class~="bg-[#1F252B]"],
+  [class~="bg-[#20262B]"],
+  [class~="bg-[#20262D]"],
+  [class~="bg-[#21272D]"],
+  [class~="bg-[#21282F]"],
+  [class~="bg-[#22282E]"],
+  [class~="bg-[#22282F]"],
+  [class~="bg-[#222830]"],
+  [class~="bg-[#222930]"],
+  [class~="bg-[#222A31]"],
+  [class~="bg-[#23282D]"],
+  [class~="bg-[#23292F]"],
+  [class~="bg-[#232B33]"],
+  [class~="bg-[#242C34]"],
+  [class~="bg-[#262C31]"],
+  [class~="bg-[#2C343C]"]
+) {
+  background-color: #f1f5f9 !important;
+}
+
+/* Active emerald highlight cards */
+html.light :is([class~="bg-[#121816]"], [class~="bg-[#131B18]"]) {
+  background-color: #ecfdf5 !important;
+}
+
+/* Form inputs & selects stay crisp white in Light Mode */
+html.light :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]) {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+html.light :is(input, select, textarea)::placeholder {
+  color: #64748b !important;
+}
+
+/* Gradient backgrounds used in hero/membership cards */
+html.light :is(
+  [class~="from-[#13171A]"],
+  [class~="from-[#181C20]"],
+  [class~="via-[#0B0D0F]"],
+  [class~="via-[#121518]"],
+  [class~="to-[#0B0D0F]"]
+) {
+  background-image: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%) !important;
+}
+
+/* Hover background transitions */
+html.light :is(
+  [class~="hover:bg-[#13171B]"]:hover,
+  [class~="hover:bg-[#14171A]"]:hover,
+  [class~="hover:bg-[#14181C]"]:hover,
+  [class~="hover:bg-[#15181B]"]:hover,
+  [class~="hover:bg-[#15191C]"]:hover,
+  [class~="hover:bg-[#15191D]"]:hover,
+  [class~="hover:bg-[#161A1E]"]:hover,
+  [class~="hover:bg-[#181C20]"]:hover,
+  [class~="hover:bg-[#181E24]"]:hover,
+  [class~="hover:bg-[#191D21]"]:hover,
+  [class~="hover:bg-[#191E23]"]:hover,
+  [class~="hover:bg-[#191F26]"]:hover,
+  [class~="hover:bg-[#1A1F24]"]:hover,
+  [class~="hover:bg-[#1A2026]"]:hover,
+  [class~="hover:bg-[#1B1F23]"]:hover,
+  [class~="hover:bg-[#1B1F24]"]:hover,
+  [class~="hover:bg-[#1B2026]"]:hover,
+  [class~="hover:bg-[#1B2127]"]:hover,
+  [class~="hover:bg-[#1C2127]"]:hover,
+  [class~="hover:bg-[#1C2228]"]:hover,
+  [class~="hover:bg-[#1D2228]"]:hover,
+  [class~="hover:bg-[#1D242A]"]:hover,
+  [class~="hover:bg-[#1E2328]"]:hover,
+  [class~="hover:bg-[#1E2329]"]:hover,
+  [class~="hover:bg-[#1E242A]"]:hover,
+  [class~="hover:bg-[#1E252B]"]:hover,
+  [class~="hover:bg-[#1E252C]"]:hover,
+  [class~="hover:bg-[#1F252B]"]:hover,
+  [class~="hover:bg-[#20262D]"]:hover,
+  [class~="hover:bg-[#21272D]"]:hover,
+  [class~="hover:bg-[#21282F]"]:hover,
+  [class~="hover:bg-[#22282E]"]:hover,
+  [class~="hover:bg-[#22282F]"]:hover,
+  [class~="hover:bg-[#222830]"]:hover,
+  [class~="hover:bg-[#222930]"]:hover,
+  [class~="hover:bg-[#222A31]"]:hover,
+  [class~="hover:bg-[#23282D]"]:hover,
+  [class~="hover:bg-[#23292F]"]:hover,
+  [class~="hover:bg-[#232B33]"]:hover,
+  [class~="hover:bg-[#242C34]"]:hover
+) {
+  background-color: #e2e8f0 !important;
+}
+
+/* Borders & Dividers */
+html.light :is(
+  [class~="border-[#1A1E22]"],
+  [class~="border-[#1A1F24]"],
+  [class~="border-[#1A2026]"],
+  [class~="border-[#1D2227]"],
+  [class~="border-[#1E2226]"],
+  [class~="border-[#1E2328]"],
+  [class~="border-[#1E242A]"],
+  [class~="border-[#1F252B]"],
+  [class~="border-[#20262C]"],
+  [class~="border-[#22272B]"],
+  [class~="border-[#22272C]"],
+  [class~="border-[#22282D]"],
+  [class~="border-[#222830]"],
+  [class~="border-[#23282D]"],
+  [class~="border-[#23282E]"],
+  [class~="border-[#23292E]"],
+  [class~="border-[#23292F]"],
+  [class~="border-[#232930]"],
+  [class~="border-[#232A31]"],
+  [class~="border-[#242A2E]"],
+  [class~="border-[#242A2F]"],
+  [class~="border-[#242A30]"],
+  [class~="border-[#252B31]"],
+  [class~="border-[#252B33]"],
+  [class~="border-[#252C33]"],
+  [class~="border-[#262C31]"],
+  [class~="border-[#262C32]"],
+  [class~="border-[#262C33]"],
+  [class~="border-[#262D34]"],
+  [class~="border-[#262D35]"],
+  [class~="border-[#262E36]"],
+  [class~="border-[#273038]"],
+  [class~="border-[#282F36]"],
+  [class~="border-[#283038]"],
+  [class~="border-[#28313A]"],
+  [class~="border-[#2A3137]"],
+  [class~="border-[#2A3138]"],
+  [class~="border-[#2A3139]"],
+  [class~="border-[#2A333C]"],
+  [class~="border-[#2B3238]"],
+  [class~="border-[#2B323A]"],
+  [class~="border-[#2B333B]"],
+  [class~="border-[#2C3236]"],
+  [class~="border-[#2C343C]"],
+  [class~="border-[#2C343D]"],
+  [class~="border-[#2F373E]"],
+  [class~="border-[#303840]"],
+  [class~="border-[#303841]"],
+  [class~="border-[#323A42]"],
+  [class~="border-[#343C44]"],
+  [class~="border-[#343C46]"],
+  [class~="border-[#47515A]"]
+) {
+  border-color: #dce3eb !important;
+}
+
+html.light :is(
+  [class~="divide-[#1A1E22]"],
+  [class~="divide-[#1A1F24]"],
+  [class~="divide-[#1D2125]"],
+  [class~="divide-[#1D2227]"],
+  [class~="divide-[#1E2226]"]
+) > * + * {
+  border-color: #e2e8f0 !important;
+}
+
+/* Primary High-Contrast Text */
+html.light :is(
+  [class~="text-[#F5F7F6]"],
+  [class~="text-[#E8ECEA]"],
+  [class~="text-[#E5EAE8]"],
+  [class~="text-[#DCE2E8]"],
+  [class~="text-[#DCE1E5]"]
+) {
+  color: #0f172a !important;
+}
+
+/* Secondary Readable Body Text */
+html.light :is(
+  [class~="text-[#D6DCE2]"],
+  [class~="text-[#D5DBE0]"],
+  [class~="text-[#D2D8DE]"],
+  [class~="text-[#CFD5DB]"],
+  [class~="text-[#C9D1D7]"],
+  [class~="text-[#C2CAD2]"],
+  [class~="text-[#B8C0C8]"],
+  [class~="text-[#B7C0C8]"],
+  [class~="text-[#B3BBC3]"]
+) {
+  color: #334155 !important;
+}
+
+/* Muted / Metadata / Label Text (WCAG AA compliant on white & #F4F6F8) */
+html.light :is(
+  [class~="text-[#A9B2BA]"],
+  [class~="text-[#A3ABB3]"],
+  [class~="text-[#9EA7B0]"],
+  [class~="text-[#9BA3AC]"],
+  [class~="text-[#9AA4AE]"],
+  [class~="text-[#9AA3AC]"],
+  [class~="text-[#95A0AA]"],
+  [class~="text-[#8F98A0]"],
+  [class~="text-[#8C949C]"],
+  [class~="text-[#848E96]"],
+  [class~="text-[#848D95]"],
+  [class~="text-[#7E8790]"],
+  [class~="text-[#7A848E]"],
+  [class~="text-[#737D87]"],
+  [class~="text-[#737D86]"],
+  [class~="text-[#737C85]"],
+  [class~="text-[#737C84]"],
+  [class~="text-[#727B84]"],
+  [class~="text-[#6F7881]"],
+  [class~="text-[#6F7880]"],
+  [class~="text-[#6E7780]"],
+  [class~="text-[#6D7680]"],
+  [class~="text-[#6B747E]"],
+  [class~="text-[#68727B]"],
+  [class~="text-[#68717A]"],
+  [class~="text-[#66707A]"],
+  [class~="text-[#636C75]"],
+  [class~="text-[#626B74]"],
+  [class~="text-[#5E6770]"],
+  [class~="text-[#5C646D]"],
+  [class~="text-[#5B646D]"],
+  [class~="text-[#5A636C]"]
+) {
+  color: #475569 !important;
+}
+
+/* Hover text readability */
+html.light :is(
+  [class~="hover:text-[#F5F7F6]"]:hover,
+  [class~="hover:text-[#E5EAE8]"]:hover,
+  [class~="hover:text-[#DCE1E5]"]:hover,
+  [class~="hover:text-[#D6DCE2]"]:hover,
+  [class~="hover:text-[#D5DBE0]"]:hover,
+  [class~="hover:text-[#CFD5DB]"]:hover
+) {
+  color: #0f172a !important;
+}
+
+/* High-contrast Light Mode Semantic Accents (Emerald, Amber, Rose, Sky) */
+html.light .text-emerald-400 {
+  color: #059669 !important;
+}
+html.light .text-emerald-300 {
+  color: #047857 !important;
+}
+html.light .text-amber-400,
+html.light .text-amber-300,
+html.light .text-amber-200 {
+  color: #b45309 !important;
+}
+html.light .text-rose-400,
+html.light .text-rose-300,
+html.light .text-rose-200 {
+  color: #be123c !important;
+}
+html.light .text-sky-400,
+html.light .text-sky-300 {
+  color: #0369a1 !important;
+}
+
+/* Ensure solid CTA buttons retain high contrast */
+html.light [class~="bg-emerald-500"][class~="text-[#04140A]"] {
+  color: #04140a !important;
+}
+
+/* Recharts & SVG chart readability in Light Mode */
+html.light .recharts-cartesian-grid line {
+  stroke: #e2e8f0 !important;
+}
+html.light .recharts-cartesian-axis-tick-value,
+html.light .recharts-legend-item-text {
+  fill: #475569 !important;
+  color: #475569 !important;
+}
+html.light .recharts-tooltip-wrapper .recharts-default-tooltip {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1) !important;
+}
+
+@keyframes scanSweep {
+  0% {
+    transform: translateY(12px);
+    opacity: 0.4;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(224px);
+    opacity: 0.4;
+  }
+}
+
+@keyframes checkPop {
+  0% {
+    transform: scale(0.72);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes ringExpand {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+}
+
+.animate-scan-sweep {
+  animation: scanSweep 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
+}
+
+.animate-check-pop {
+  animation: checkPop 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-ring-expand {
+  animation: ringExpand 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-scan-sweep,
+  .animate-check-pop,
+  .animate-ring-expand {
+    animation: none !important;
+  }
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+

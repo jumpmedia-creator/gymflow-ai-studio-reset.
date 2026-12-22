@@ -1,0 +1,4 @@
+# Intentionally empty directory for Firebase Hosting Cloud Run rewrite.
+# Keeping this directory free of static files (especially index.html) ensures
+# Firebase Hosting proxies all traffic to the live Cloud Run service without
+# serving stale cached frontend bundles.
